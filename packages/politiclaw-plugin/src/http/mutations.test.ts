@@ -76,9 +76,10 @@ afterEach(() => {
 });
 
 describe("handlePreferencesUpdate", () => {
-  it("upserts preferences on the happy path", () => {
+  it("upserts preferences on the happy path", async () => {
     const db = openMemoryDb();
-    const result = handlePreferencesUpdate(db, {
+    setGatewayCronAdapterForTests(createInMemoryAdapter().adapter);
+    const result = await handlePreferencesUpdate(db, {
       address: "742 Evergreen Terrace",
       zip: "90001",
       state: "CA",
@@ -95,9 +96,9 @@ describe("handlePreferencesUpdate", () => {
     expect(body.preferences.monitoringMode).toBe("weekly_digest");
   });
 
-  it("returns 400 when the body fails validation", () => {
+  it("returns 400 when the body fails validation", async () => {
     const db = openMemoryDb();
-    const result = handlePreferencesUpdate(db, {
+    const result = await handlePreferencesUpdate(db, {
       monitoringMode: "invalid-mode",
     });
     expect(result.ok).toBe(false);
@@ -106,37 +107,38 @@ describe("handlePreferencesUpdate", () => {
     expect((result.body as { error: string }).error).toBe("invalid_body");
   });
 
-  it("returns 400 when no editable fields are provided", () => {
+  it("returns 400 when no editable fields are provided", async () => {
     const db = openMemoryDb();
-    const result = handlePreferencesUpdate(db, {});
+    const result = await handlePreferencesUpdate(db, {});
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.status).toBe(400);
     expect((result.body as { error: string }).error).toBe("empty_update");
   });
 
-  it("returns 409 when mode-only update runs without an address on file", () => {
+  it("returns 409 when mode-only update runs without an address on file", async () => {
     const db = openMemoryDb();
-    const result = handlePreferencesUpdate(db, { monitoringMode: "off" });
+    const result = await handlePreferencesUpdate(db, { monitoringMode: "off" });
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.status).toBe(409);
     expect((result.body as { error: string }).error).toBe("no_address_on_file");
   });
 
-  it("mode-only update succeeds when preferences already exist", () => {
+  it("mode-only update succeeds when preferences already exist", async () => {
     const db = openMemoryDb();
+    setGatewayCronAdapterForTests(createInMemoryAdapter().adapter);
     upsertPreferences(db, { address: "742 Evergreen", state: "CA" });
-    const result = handlePreferencesUpdate(db, { monitoringMode: "off" });
+    const result = await handlePreferencesUpdate(db, { monitoringMode: "off" });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     const body = result.body as { monitoringMode: string };
     expect(body.monitoringMode).toBe("off");
   });
 
-  it("upserts issue stances and returns them", () => {
+  it("upserts issue stances and returns them", async () => {
     const db = openMemoryDb();
-    const result = handlePreferencesUpdate(db, {
+    const result = await handlePreferencesUpdate(db, {
       issueStances: [
         { issue: "housing", stance: "support", weight: 4 },
         { issue: "climate", stance: "oppose" },
@@ -152,6 +154,119 @@ describe("handlePreferencesUpdate", () => {
     expect(body.upsertedIssueStances[0]!.weight).toBe(4);
     expect(body.upsertedIssueStances[1]!.weight).toBe(3);
   });
+
+  it("reconciles cron jobs to a newly saved monitoring mode", async () => {
+    const db = openMemoryDb();
+    const { adapter, jobs } = createInMemoryAdapter();
+    setGatewayCronAdapterForTests(adapter);
+    upsertPreferences(db, {
+      address: "742 Evergreen",
+      state: "CA",
+      monitoringMode: "full_copilot",
+    });
+    await setupMonitoring({ mode: "full_copilot" });
+
+    const result = await handlePreferencesUpdate(db, {
+      monitoringMode: "quiet_watch",
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const body = result.body as {
+      monitoring: { outcomes: { name: string; action: string }[] } | null;
+      monitoringError: string | null;
+    };
+    expect(body.monitoringError).toBeNull();
+    const pausedNames = (body.monitoring?.outcomes ?? [])
+      .filter((o) => o.action === "paused")
+      .map((o) => o.name)
+      .sort();
+    expect(pausedNames).toEqual([
+      "politiclaw.election_proximity_alert",
+      "politiclaw.rep_report",
+      "politiclaw.weekly_summary",
+    ]);
+    const enabledNames = jobs
+      .filter((job) => job.enabled)
+      .map((job) => job.name)
+      .sort();
+    expect(enabledNames).toEqual([
+      "politiclaw.rep_vote_watch",
+      "politiclaw.tracked_hearings",
+    ]);
+  });
+
+  it("installs the jobs a mode needs when none exist yet", async () => {
+    const db = openMemoryDb();
+    const { adapter, jobs } = createInMemoryAdapter();
+    setGatewayCronAdapterForTests(adapter);
+
+    const result = await handlePreferencesUpdate(db, {
+      address: "742 Evergreen",
+      state: "CA",
+      monitoringMode: "weekly_digest",
+    });
+    expect(result.ok).toBe(true);
+    expect(jobs.map((job) => job.name).sort()).toEqual([
+      "politiclaw.rep_report",
+      "politiclaw.rep_vote_watch",
+      "politiclaw.tracked_hearings",
+      "politiclaw.weekly_summary",
+    ]);
+  });
+
+  it("leaves cron jobs alone when the request carries no monitoring mode", async () => {
+    const db = openMemoryDb();
+    const { adapter, jobs } = createInMemoryAdapter();
+    let listCalls = 0;
+    setGatewayCronAdapterForTests({
+      ...adapter,
+      async list(opts) {
+        listCalls += 1;
+        return adapter.list(opts);
+      },
+    });
+
+    const result = await handlePreferencesUpdate(db, {
+      address: "742 Evergreen",
+      state: "CA",
+      accountability: "self_serve",
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect((result.body as { monitoring: unknown }).monitoring).toBeNull();
+    expect(listCalls).toBe(0);
+    expect(jobs).toHaveLength(0);
+  });
+
+  it("saves the mode and reports the error when the cron reconcile fails", async () => {
+    const db = openMemoryDb();
+    upsertPreferences(db, { address: "742 Evergreen", state: "CA" });
+    setGatewayCronAdapterForTests({
+      async list() {
+        throw new Error("gateway unreachable");
+      },
+      async add() {
+        throw new Error("unused");
+      },
+      async update() {
+        throw new Error("unused");
+      },
+    });
+
+    const result = await handlePreferencesUpdate(db, {
+      monitoringMode: "weekly_digest",
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const body = result.body as {
+      monitoringMode: string;
+      monitoring: unknown;
+      monitoringError: string | null;
+    };
+    expect(body.monitoringMode).toBe("weekly_digest");
+    expect(body.monitoring).toBeNull();
+    expect(body.monitoringError).toBe("gateway unreachable");
+  });
 });
 
 describe("handleMonitoringToggle", () => {
@@ -160,11 +275,12 @@ describe("handleMonitoringToggle", () => {
   });
 
   it("pauses every PolitiClaw job when enabled=false", async () => {
+    const db = openMemoryDb();
     const { adapter, jobs } = createInMemoryAdapter();
     setGatewayCronAdapterForTests(adapter);
     await setupMonitoring({ mode: "full_copilot" });
 
-    const result = await handleMonitoringToggle({ enabled: false });
+    const result = await handleMonitoringToggle(db, { enabled: false });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.status).toBe(200);
@@ -175,21 +291,80 @@ describe("handleMonitoringToggle", () => {
     }
   });
 
-  it("resumes every PolitiClaw job when enabled=true", async () => {
+  it("resumes every PolitiClaw job when the saved mode is full_copilot", async () => {
+    const db = openMemoryDb();
+    upsertPreferences(db, {
+      address: "742 Evergreen",
+      state: "CA",
+      monitoringMode: "full_copilot",
+    });
     const { adapter, jobs } = createInMemoryAdapter();
     setGatewayCronAdapterForTests(adapter);
     await setupMonitoring({ mode: "full_copilot" });
-    await handleMonitoringToggle({ enabled: false });
+    await handleMonitoringToggle(db, { enabled: false });
 
-    const result = await handleMonitoringToggle({ enabled: true });
+    const result = await handleMonitoringToggle(db, { enabled: true });
     expect(result.ok).toBe(true);
     for (const job of jobs) {
       expect(job.enabled).toBe(true);
     }
   });
 
+  it("resume re-enables only the jobs the saved mode includes", async () => {
+    const db = openMemoryDb();
+    upsertPreferences(db, {
+      address: "742 Evergreen",
+      state: "CA",
+      monitoringMode: "quiet_watch",
+    });
+    const { adapter, jobs } = createInMemoryAdapter();
+    setGatewayCronAdapterForTests(adapter);
+    // All five jobs exist on the gateway (installed under an earlier mode).
+    await setupMonitoring({ mode: "full_copilot" });
+    await handleMonitoringToggle(db, { enabled: false });
+
+    const result = await handleMonitoringToggle(db, { enabled: true });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const body = result.body as { outcomes: { name: string; action: string }[] };
+    const resumed = body.outcomes
+      .filter((o) => o.action === "resumed")
+      .map((o) => o.name)
+      .sort();
+    expect(resumed).toEqual([
+      "politiclaw.rep_vote_watch",
+      "politiclaw.tracked_hearings",
+    ]);
+    const enabledNames = jobs
+      .filter((job) => job.enabled)
+      .map((job) => job.name)
+      .sort();
+    expect(enabledNames).toEqual([
+      "politiclaw.rep_vote_watch",
+      "politiclaw.tracked_hearings",
+    ]);
+  });
+
+  it("resume enables nothing when the saved mode is off", async () => {
+    const db = openMemoryDb();
+    upsertPreferences(db, {
+      address: "742 Evergreen",
+      state: "CA",
+      monitoringMode: "off",
+    });
+    const { adapter, jobs } = createInMemoryAdapter();
+    setGatewayCronAdapterForTests(adapter);
+    await setupMonitoring({ mode: "full_copilot" });
+    await handleMonitoringToggle(db, { enabled: false });
+
+    const result = await handleMonitoringToggle(db, { enabled: true });
+    expect(result.ok).toBe(true);
+    expect(jobs.every((job) => !job.enabled)).toBe(true);
+  });
+
   it("returns 400 when the body is not {enabled: boolean}", async () => {
-    const result = await handleMonitoringToggle({ enabled: "nope" });
+    const db = openMemoryDb();
+    const result = await handleMonitoringToggle(db, { enabled: "nope" });
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.status).toBe(400);

@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+- `/politiclaw-doctor` now reads cron job state from the gateway, as the `politiclaw_doctor` tool does. The "Monitoring cron jobs" check used to report `warn` on every run, so the command could never report better than WARN overall.
+- Dashboard: saving a monitoring mode now reconciles the cron jobs to it (installs or re-enables the jobs the mode includes, pauses the rest), the same step `politiclaw_configure` runs. Before, the new mode was saved but the jobs kept running on the old one. If the jobs cannot be updated, the mode is still saved and the dashboard shows the error.
+- Dashboard: "Resume all" re-enables only the jobs the saved monitoring mode includes. It used to re-enable every installed job, including ones the mode keeps paused.
+- Rep-score coverage hint no longer says `politiclaw_check_upcoming_votes` creates bill-alignment rows. Only `politiclaw_score_bill` saves them.
+- `politiclaw_create_reminder` description no longer says monitoring jobs surface reminders within 48 hours. Reminders are saved and nothing reads them back.
+- `politiclaw_mutes` description and the monitoring skill now say that only `bill` mutes filter monitoring output; `rep` and `issue` mutes only stop action-moment offers.
+- Cron job descriptions for the 6-hour and 12-hour watches now match their prompts: a quiet run posts a one-line note, not nothing. Existing jobs pick up the new description the next time monitoring is reconciled.
+- The weekly summary is no longer labelled a "Sunday" digest in the dashboard or `politiclaw_configure`. It runs every 7 days from when monitoring was set up.
+- Monitoring contract caveat for a missing Google Civic key: the election date itself comes from Google Civic, so without the key the daily election check only reports the missing key.
+- `politiclaw_resolve_auto_rating` no longer says `skip` excludes a bill from rep scoring. Scoring ignores skip signals; `skip` only records that you passed on the bill.
+- `docs:check` manifest error no longer cites an `AGENTS.md` file that is not in the repository.
+
 ### Added
 - `CHANGELOG.md` and `SECURITY.md` at the repository root.
 - `packages/politiclaw-plugin/CLAWSCAN_NOTE.md` — source-of-truth disclosure note for ClawHub publishes.

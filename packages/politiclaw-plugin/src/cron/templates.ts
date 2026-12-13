@@ -77,8 +77,8 @@ export const REP_VOTE_WATCH_TEMPLATE: PolitiClawCronTemplate = {
   name: "politiclaw.rep_vote_watch",
   description:
     "Every 6h: checks for new or materially changed federal bills and " +
-    "committee events affecting tracked issues (change-detection-gated, so " +
-    "quiet windows produce no output). Pair with politiclaw_ingest_votes " +
+    "committee events affecting tracked issues (change-detection-gated: a " +
+    "quiet window posts a one-line note instead of an alert). Pair with politiclaw_ingest_votes " +
     "for tier-1 House and tier-2 Senate roll calls.",
   schedule: { kind: "every", everyMs: 6 * MS_IN_HOUR },
   sessionTarget: "isolated",
@@ -102,8 +102,8 @@ export const TRACKED_HEARINGS_TEMPLATE: PolitiClawCronTemplate = {
   name: "politiclaw.tracked_hearings",
   description:
     "Every 12h: surfaces newly-scheduled committee hearings and markups " +
-    "whose related bills touch the user's declared issue stances. Silent when " +
-    "no tracked issues are on upcoming committee agendas.",
+    "whose related bills touch the user's declared issue stances. Posts a " +
+    "one-line note when no tracked issues are on upcoming committee agendas.",
   schedule: { kind: "every", everyMs: 12 * MS_IN_HOUR },
   sessionTarget: "isolated",
   wakeMode: "next-heartbeat",
@@ -192,8 +192,8 @@ export type { MonitoringMode };
  *
  * Mode semantics:
  * - `off`: no automated monitoring.
- * - `quiet_watch`: silent background change-watches only (rep-vote + hearings,
- *   both change-detection-gated, so quiet windows produce no output).
+ * - `quiet_watch`: background change-watches only (rep-vote + hearings,
+ *   both change-detection-gated; a quiet window posts a one-line note).
  * - `weekly_digest`: weekly summary (every 7 days from install) + monthly rep
  *   report, plus the background change-watches. No election ramp-up.
  * - `action_only`: quiet background watches plus election proximity alerts.

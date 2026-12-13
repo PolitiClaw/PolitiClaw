@@ -190,8 +190,18 @@ export async function setupMonitoring(
   return { outcomes };
 }
 
+export type ResumeMonitoringOptions = {
+  /**
+   * The saved monitoring mode. When given, only the jobs that mode includes
+   * (`templatesForMode(mode)`) are re-enabled; jobs the mode keeps paused are
+   * left as they are. Omit to re-enable every PolitiClaw-owned job.
+   */
+  mode?: MonitoringMode;
+};
+
 async function toggleMonitoring(
   targetEnabled: boolean,
+  onlyNames?: ReadonlySet<string>,
 ): Promise<MonitoringToggleResult> {
   const adapter = getGatewayCronAdapter();
   const existing = await adapter.list({ includeDisabled: true });
@@ -203,6 +213,10 @@ async function toggleMonitoring(
     const current = byName.get(name);
     if (!current) {
       outcomes.push({ name, jobId: null, action: "missing" });
+      continue;
+    }
+    if (onlyNames && !onlyNames.has(name)) {
+      outcomes.push({ name, jobId: current.id, action: "unchanged" });
       continue;
     }
     if (current.enabled === targetEnabled) {
@@ -228,9 +242,16 @@ export function pauseMonitoring(): Promise<MonitoringToggleResult> {
 }
 
 /**
- * Re-enable all PolitiClaw-owned cron jobs. Does not (re)install jobs that
- * were never created — use `setupMonitoring` for that.
+ * Re-enable PolitiClaw-owned cron jobs. With `options.mode`, only the jobs
+ * that mode includes are re-enabled, so a resume never switches on a job the
+ * saved mode keeps paused (those report `unchanged`). Without a mode, every
+ * installed PolitiClaw job is re-enabled. Does not (re)install jobs that were
+ * never created — use `setupMonitoring` for that.
  */
-export function resumeMonitoring(): Promise<MonitoringToggleResult> {
-  return toggleMonitoring(true);
+export function resumeMonitoring(
+  options: ResumeMonitoringOptions = {},
+): Promise<MonitoringToggleResult> {
+  if (options.mode === undefined) return toggleMonitoring(true);
+  const inMode = new Set(templatesForMode(options.mode).map((t) => t.name));
+  return toggleMonitoring(true, inMode);
 }

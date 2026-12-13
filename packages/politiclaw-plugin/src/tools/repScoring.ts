@@ -241,7 +241,7 @@ function buildCoverageHints(inputs: {
     hints.push(
       `  • ${inputs.signalBillsMissingAlignmentCount} bill${
         inputs.signalBillsMissingAlignmentCount === 1 ? "" : "s"
-      } have recorded stance signals but no bill-alignment row for your current stance snapshot. Run politiclaw_score_bill on those bills (or politiclaw_check_upcoming_votes) to map them back to issues.`,
+      } have recorded stance signals but no bill-alignment row for your current stance snapshot. Run politiclaw_score_bill on those bills to map them back to issues; it is the only tool that saves bill-alignment rows.`,
     );
   }
   if (inputs.billsWithoutRepVotes > 0) {

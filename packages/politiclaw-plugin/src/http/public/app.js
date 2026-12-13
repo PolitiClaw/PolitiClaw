@@ -584,8 +584,16 @@
       const submit = form.querySelector("button[type=submit]");
       if (submit) submit.disabled = true;
       postJson(PREFS_URL, payload)
-        .then(function () {
-          toast("Preferences saved.");
+        .then(function (result) {
+          if (result && result.monitoringError) {
+            toast(
+              "Preferences saved, but monitoring jobs were not updated: " +
+                result.monitoringError,
+              true,
+            );
+          } else {
+            toast("Preferences saved.");
+          }
           return load();
         })
         .catch(function (err) {
@@ -620,7 +628,8 @@
         toast(
           (enabled ? "Resumed " : "Paused ") +
             flipped +
-            " job(s). Refreshing…",
+            (enabled ? " job(s) in the saved monitoring mode." : " job(s).") +
+            " Refreshing…",
         );
         return load();
       })

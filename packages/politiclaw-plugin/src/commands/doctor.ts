@@ -1,5 +1,6 @@
 import type { OpenClawPluginCommandDefinition } from "openclaw/plugin-sdk/plugin-entry";
 
+import { getGatewayCronAdapter } from "../cron/gatewayAdapter.js";
 import { type CheckStatus, runDoctor } from "../domain/doctor/checks.js";
 import { getPluginConfig, getStorage } from "../storage/context.js";
 
@@ -34,7 +35,14 @@ export const doctorCommand: OpenClawPluginCommandDefinition = {
       };
     }
     const config = getPluginConfig();
-    const report = await runDoctor({ db, config });
+    // The cron adapter is a plain gateway client (no agent-turn context
+    // needed), so the slash command can read job state the same way the
+    // politiclaw_doctor tool and the dashboard do.
+    const report = await runDoctor({
+      db,
+      config,
+      cronAdapter: getGatewayCronAdapter(),
+    });
 
     const lines: string[] = [
       `PolitiClaw doctor — overall: ${report.worst.toUpperCase()}`,

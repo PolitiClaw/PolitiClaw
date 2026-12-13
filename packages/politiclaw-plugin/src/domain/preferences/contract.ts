@@ -240,7 +240,7 @@ export async function buildMonitoringContract(
   for (const c of STATIC_CAVEATS) caveats.push(c);
   if (!googleCivicPresent) {
     caveats.push(
-      "Ballot logistics (polling place, contests) need the Google Civic key. Without it, election alerts can still fire on date, but ballot detail is unavailable.",
+      "The election date and ballot logistics (polling place, contests) both come from Google Civic. Without that key the daily election check has no date to alert on and only reports that the key is missing.",
     );
   }
   if (mode === "off") {

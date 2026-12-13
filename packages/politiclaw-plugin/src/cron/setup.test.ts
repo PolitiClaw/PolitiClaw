@@ -445,4 +445,33 @@ describe("pauseMonitoring / resumeMonitoring", () => {
       expect(job.enabled).toBe(true);
     }
   });
+
+  it("resume with a mode re-enables only that mode's jobs", async () => {
+    const { adapter, jobs } = createInMemoryAdapter();
+    setGatewayCronAdapterForTests(adapter);
+
+    await setupMonitoring({ mode: "full_copilot" });
+    await pauseMonitoring();
+    const resumed = await resumeMonitoring({ mode: "action_only" });
+
+    const inMode = new Set(templatesForMode("action_only").map((t) => t.name));
+    expect(resumed.outcomes).toHaveLength(POLITICLAW_CRON_NAMES.length);
+    for (const outcome of resumed.outcomes) {
+      expect(outcome.action).toBe(inMode.has(outcome.name) ? "resumed" : "unchanged");
+    }
+    for (const job of jobs) {
+      expect(job.enabled).toBe(inMode.has(job.name));
+    }
+  });
+
+  it("resume with a mode leaves an enabled out-of-mode job as it is", async () => {
+    const { adapter, jobs } = createInMemoryAdapter();
+    setGatewayCronAdapterForTests(adapter);
+
+    await setupMonitoring({ mode: "full_copilot" });
+    const resumed = await resumeMonitoring({ mode: "off" });
+
+    expect(resumed.outcomes.every((o) => o.action === "unchanged")).toBe(true);
+    expect(jobs.every((job) => job.enabled)).toBe(true);
+  });
 });

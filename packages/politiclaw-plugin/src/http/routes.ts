@@ -9,8 +9,10 @@
  *   GET  /politiclaw/app.js           → static JS bundle
  *   GET  /politiclaw/style.css        → static CSS
  *   GET  /politiclaw/api/status       → JSON payload (also issues CSRF cookie)
- *   POST /politiclaw/api/preferences  → upsert address / cadence / stances
- *   POST /politiclaw/api/monitoring   → bulk pause/resume PolitiClaw cron jobs
+ *   POST /politiclaw/api/preferences  → upsert address / cadence / stances;
+ *                                       a new monitoring mode also reconciles cron jobs
+ *   POST /politiclaw/api/monitoring   → pause all PolitiClaw cron jobs, or resume
+ *                                       the ones the saved mode includes
  *   POST /politiclaw/api/stance-signals       → record a single quick-vote
  *   POST /politiclaw/api/letters/:id/redraft  → flag a past letter for re-draft
  *
@@ -136,7 +138,7 @@ async function handlePost(
       sendJson(res, body.status, { error: "invalid_body", message: body.reason });
       return true;
     }
-    const result = handlePreferencesUpdate(options.deps.db, body.value);
+    const result = await handlePreferencesUpdate(options.deps.db, body.value);
     sendMutation(res, result);
     return true;
   }
@@ -147,7 +149,7 @@ async function handlePost(
       sendJson(res, body.status, { error: "invalid_body", message: body.reason });
       return true;
     }
-    const result = await handleMonitoringToggle(body.value);
+    const result = await handleMonitoringToggle(options.deps.db, body.value);
     sendMutation(res, result);
     return true;
   }

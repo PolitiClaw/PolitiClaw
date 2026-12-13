@@ -79,8 +79,9 @@ export const createReminderTool: AnyAgentTool = {
   label: "Create a reminder anchored to a bill, event, or election",
   description:
     "Persist a reminder with a slot-filled checklist anchored to a bill, upcoming " +
-    "committee event, or election date. Reminders do not self-notify; the existing " +
-    "monitoring crons re-read them and surface ones whose deadline is within 48 hours. " +
+    "committee event, or election date. The reminder is saved and shown once in this " +
+    "tool's reply. Nothing notifies the user later: no monitoring job reads reminders " +
+    "back, so say plainly that it will not alert them on its own. " +
     "Use this when the user says 'remind me' rather than 'draft' — letters/call scripts " +
     "are separate flows.",
   parameters: CreateReminderParams,

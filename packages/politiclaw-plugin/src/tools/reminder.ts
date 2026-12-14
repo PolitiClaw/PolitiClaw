@@ -47,7 +47,7 @@ const CreateReminderParams = Type.Object({
     Type.String({
       minLength: 1,
       description:
-        "Optional ISO-8601 date or datetime. When set, the monitoring crons surface the reminder as it comes due.",
+        "Optional ISO-8601 date or datetime, saved with the reminder and shown in the reply. It does not trigger an alert.",
     }),
   ),
   anchor: ReminderAnchorParams,

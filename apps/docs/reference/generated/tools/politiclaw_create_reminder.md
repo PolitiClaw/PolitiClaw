@@ -13,7 +13,7 @@ Persist a reminder with a slot-filled checklist anchored to a bill, upcoming com
 | Name | Required | Type | Description |
 | --- | --- | --- | --- |
 | `title` | yes | `string` | Short user-facing label for the reminder. |
-| `deadline` | no | `string` | Optional ISO-8601 date or datetime. When set, the monitoring crons surface the reminder as it comes due. |
+| `deadline` | no | `string` | Optional ISO-8601 date or datetime, saved with the reminder and shown in the reply. It does not trigger an alert. |
 | `anchor` | yes | `object \| object \| object` |  |
 | `extraSteps` | no | `string[]` | Optional user-supplied checklist items appended verbatim in order. |
 
@@ -34,7 +34,7 @@ Persist a reminder with a slot-filled checklist anchored to a bill, upcoming com
     },
     "deadline": {
       "minLength": 1,
-      "description": "Optional ISO-8601 date or datetime. When set, the monitoring crons surface the reminder as it comes due.",
+      "description": "Optional ISO-8601 date or datetime, saved with the reminder and shown in the reply. It does not trigger an alert.",
       "type": "string"
     },
     "anchor": {

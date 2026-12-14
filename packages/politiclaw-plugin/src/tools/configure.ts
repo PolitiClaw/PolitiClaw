@@ -75,7 +75,7 @@ const MODE_LABELS: Record<MonitoringMode, string> = {
 const MODE_EXPLAINERS: Record<MonitoringMode, string> = {
   off: "PolitiClaw won't run on its own.",
   quiet_watch:
-    "Silent background change-detection on tracked bills and hearings. No digests or election alerts.",
+    "Background change-detection on tracked bills and hearings; a check that finds nothing posts a one-line note. No digests or election alerts.",
   weekly_digest:
     "Digest every 7 days plus monthly rep report, with background change-detection on tracked items.",
   action_only:
@@ -181,7 +181,7 @@ const ConfigureParams = Type.Object({
       MONITORING_MODE_VALUES.map((v) => Type.Literal(v)),
       {
         description:
-          "How PolitiClaw should watch for you. Pass one of: 'off' (Paused — nothing runs on its own), 'quiet_watch' (Quiet watch — silent unless tracked bills/hearings materially change), 'weekly_digest' (Weekly digest — summary every 7 days, counted from when monitoring was set up, plus monthly rep report), 'action_only' (Action only — quiet except when elections are near or tracked items change), 'full_copilot' (Full copilot — everything on). Read the parenthetical labels to the user, never the enum. Defaults to 'action_only' when first configuring unless a mode is already saved.",
+          "How PolitiClaw should watch for you. Pass one of: 'off' (Paused — nothing runs on its own), 'quiet_watch' (Quiet watch — alerts only when tracked bills/hearings materially change; a check that finds nothing posts a one-line note), 'weekly_digest' (Weekly digest — summary every 7 days, counted from when monitoring was set up, plus monthly rep report), 'action_only' (Action only — quiet except when elections are near or tracked items change), 'full_copilot' (Full copilot — everything on). Read the parenthetical labels to the user, never the enum. Defaults to 'action_only' when first configuring unless a mode is already saved.",
       },
     ),
   ),

@@ -59,7 +59,7 @@
         "name": "monitoringMode",
         "required": false,
         "type": "\"off\" | \"quiet_watch\" | \"weekly_digest\" | \"action_only\" | \"full_copilot\"",
-        "description": "How PolitiClaw should watch for you. Pass one of: 'off' (Paused — nothing runs on its own), 'quiet_watch' (Quiet watch — silent unless tracked bills/hearings materially change), 'weekly_digest' (Weekly digest — summary every 7 days, counted from when monitoring was set up, plus monthly rep report), 'action_only' (Action only — quiet except when elections are near or tracked items change), 'full_copilot' (Full copilot — everything on). Read the parenthetical labels to the user, never the enum. Defaults to 'action_only' when first configuring unless a mode is already saved."
+        "description": "How PolitiClaw should watch for you. Pass one of: 'off' (Paused — nothing runs on its own), 'quiet_watch' (Quiet watch — alerts only when tracked bills/hearings materially change; a check that finds nothing posts a one-line note), 'weekly_digest' (Weekly digest — summary every 7 days, counted from when monitoring was set up, plus monthly rep report), 'action_only' (Action only — quiet except when elections are near or tracked items change), 'full_copilot' (Full copilot — everything on). Read the parenthetical labels to the user, never the enum. Defaults to 'action_only' when first configuring unless a mode is already saved."
       },
       {
         "name": "accountability",
@@ -207,7 +207,7 @@
           }
         },
         "monitoringMode": {
-          "description": "How PolitiClaw should watch for you. Pass one of: 'off' (Paused — nothing runs on its own), 'quiet_watch' (Quiet watch — silent unless tracked bills/hearings materially change), 'weekly_digest' (Weekly digest — summary every 7 days, counted from when monitoring was set up, plus monthly rep report), 'action_only' (Action only — quiet except when elections are near or tracked items change), 'full_copilot' (Full copilot — everything on). Read the parenthetical labels to the user, never the enum. Defaults to 'action_only' when first configuring unless a mode is already saved.",
+          "description": "How PolitiClaw should watch for you. Pass one of: 'off' (Paused — nothing runs on its own), 'quiet_watch' (Quiet watch — alerts only when tracked bills/hearings materially change; a check that finds nothing posts a one-line note), 'weekly_digest' (Weekly digest — summary every 7 days, counted from when monitoring was set up, plus monthly rep report), 'action_only' (Action only — quiet except when elections are near or tracked items change), 'full_copilot' (Full copilot — everything on). Read the parenthetical labels to the user, never the enum. Defaults to 'action_only' when first configuring unless a mode is already saved.",
           "anyOf": [
             {
               "const": "off",

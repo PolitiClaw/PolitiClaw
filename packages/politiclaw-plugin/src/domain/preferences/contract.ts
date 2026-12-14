@@ -34,7 +34,7 @@ const TOP_STANCE_LIMIT = 5;
 const MODE_EXPLAINERS: Record<MonitoringMode, string> = {
   off: "No automated alerts. You can still ask me anything on demand.",
   quiet_watch:
-    "Silent background change-detection only. No digests. I only surface tracked-bill or hearing changes when something materially changes.",
+    "Background change-detection only. No digests. I alert you when a tracked bill or hearing materially changes; a check that finds nothing posts a one-line note.",
   weekly_digest:
     "Weekly digest plus monthly rep report, with background change-detection on bills affecting your issues.",
   action_only:

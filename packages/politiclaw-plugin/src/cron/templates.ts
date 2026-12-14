@@ -78,8 +78,8 @@ export const REP_VOTE_WATCH_TEMPLATE: PolitiClawCronTemplate = {
   description:
     "Every 6h: checks for new or materially changed federal bills and " +
     "committee events affecting tracked issues (change-detection-gated: a " +
-    "quiet window posts a one-line note instead of an alert). Pair with politiclaw_ingest_votes " +
-    "for tier-1 House and tier-2 Senate roll calls.",
+    "quiet window posts a one-line note instead of an alert). Pair with " +
+    "politiclaw_ingest_votes for tier-1 House and tier-2 Senate roll calls.",
   schedule: { kind: "every", everyMs: 6 * MS_IN_HOUR },
   sessionTarget: "isolated",
   wakeMode: "next-heartbeat",

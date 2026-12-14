@@ -9,6 +9,7 @@ import {
   type GatewayCronJob,
 } from "./gatewayAdapter.js";
 import {
+  MonitoringSetupError,
   pauseMonitoring,
   resumeMonitoring,
   setupMonitoring,
@@ -373,6 +374,60 @@ describe("setupMonitoring", () => {
         "politiclaw.election_proximity_alert",
       ].sort(),
     );
+  });
+});
+
+describe("setupMonitoring failure", () => {
+  beforeEach(() => {
+    resetGatewayCronAdapterForTests();
+  });
+
+  it("rejects with the outcomes collected before a failing gateway call", async () => {
+    const { adapter } = createInMemoryAdapter();
+    let addCalls = 0;
+    setGatewayCronAdapterForTests({
+      ...adapter,
+      async add(job) {
+        addCalls += 1;
+        if (addCalls === 2) throw new Error("cron.add refused");
+        return adapter.add(job);
+      },
+    });
+
+    const error = await setupMonitoring({ mode: "full_copilot" }).then(
+      () => null,
+      (caught: unknown) => caught,
+    );
+    expect(error).toBeInstanceOf(MonitoringSetupError);
+    const setupError = error as MonitoringSetupError;
+    expect(setupError.message).toBe("cron.add refused");
+    expect(setupError.outcomes).toHaveLength(1);
+    expect(setupError.outcomes[0]).toMatchObject({
+      name: POLITICLAW_CRON_TEMPLATES[0]!.name,
+      action: "created",
+    });
+  });
+
+  it("rejects with no outcomes when the job list cannot be read", async () => {
+    setGatewayCronAdapterForTests({
+      async list() {
+        throw new Error("cron.list refused");
+      },
+      async add() {
+        throw new Error("unused");
+      },
+      async update() {
+        throw new Error("unused");
+      },
+    });
+
+    const error = await setupMonitoring({ mode: "weekly_digest" }).then(
+      () => null,
+      (caught: unknown) => caught,
+    );
+    expect(error).toBeInstanceOf(MonitoringSetupError);
+    expect((error as MonitoringSetupError).message).toBe("cron.list refused");
+    expect((error as MonitoringSetupError).outcomes).toEqual([]);
   });
 });
 

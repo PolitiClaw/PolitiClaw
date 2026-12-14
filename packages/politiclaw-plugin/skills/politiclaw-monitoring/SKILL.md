@@ -240,8 +240,8 @@ are product-shaped and persisted directly to the `monitoring_mode`
 column:
 
 - `off` — no monitoring jobs installed.
-- `quiet_watch` — rep-vote watch + hearings only. Silent unless something
-  materially changes.
+- `quiet_watch` — rep-vote watch + hearings only. Alerts only when something
+  materially changes; a quiet run posts the one-line silent-ok message.
 - `weekly_digest` — rep-vote watch + hearings + weekly summary + monthly rep
   report. No proximity alert.
 - `action_only` (default) — rep-vote watch + hearings + the proximity alert

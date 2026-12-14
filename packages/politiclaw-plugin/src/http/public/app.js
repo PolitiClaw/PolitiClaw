@@ -586,13 +586,31 @@
       postJson(PREFS_URL, payload)
         .then(function (result) {
           if (result && result.monitoringError) {
+            // Outcomes here are the jobs handled before the failure.
+            const partial = (result.monitoring && result.monitoring.outcomes) || [];
+            const changed = partial.filter(function (o) {
+              return (
+                o.action === "created" ||
+                o.action === "updated" ||
+                o.action === "paused"
+              );
+            }).length;
             toast(
-              "Preferences saved, but monitoring jobs were not updated: " +
+              (changed > 0
+                ? "Preferences saved, but only " +
+                  changed +
+                  " monitoring job(s) were updated before an error: "
+                : "Preferences saved, but monitoring jobs were not updated: ") +
                 result.monitoringError,
               true,
             );
           } else {
             toast("Preferences saved.");
+            // Back to "(unchanged)" so a later save of another field does
+            // not resend the mode and reconcile the jobs again. Kept on a
+            // reconcile error so the same mode can be retried.
+            const modeSelect = form.elements.namedItem("monitoringMode");
+            if (modeSelect) modeSelect.value = "";
           }
           return load();
         })

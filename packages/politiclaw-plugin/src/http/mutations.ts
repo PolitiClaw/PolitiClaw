@@ -19,6 +19,7 @@
 import { Type } from "@sinclair/typebox";
 
 import {
+  MonitoringSetupError,
   pauseMonitoring,
   resumeMonitoring,
   setupMonitoring,
@@ -112,13 +113,14 @@ export type PreferencesUpdateResult = {
   actionPrompting: ActionPrompting | null;
   upsertedIssueStances: IssueStanceRow[];
   /**
-   * Cron reconcile outcome. Set only when the request carried a
-   * `monitoringMode`; null otherwise, and null when the reconcile failed
-   * (see `monitoringError`).
+   * Cron reconcile outcome; null when the request carried no
+   * `monitoringMode`. When `monitoringError` is set this is partial: it
+   * lists only the jobs handled before the failure (none if the job list
+   * itself could not be read), and those changes are not rolled back.
    */
   monitoring: MonitoringSetupResult | null;
   /**
-   * Set when the mode was saved but the gateway cron jobs could not be
+   * Set when the mode was saved but the gateway cron jobs could not all be
    * reconciled to it. The preference write is not rolled back.
    */
   monitoringError: string | null;
@@ -266,6 +268,9 @@ export async function handlePreferencesUpdate(
       monitoring = await setupMonitoring({ mode: body.monitoringMode });
     } catch (err) {
       monitoringError = err instanceof Error ? err.message : String(err);
+      if (err instanceof MonitoringSetupError) {
+        monitoring = { outcomes: err.outcomes };
+      }
     }
   }
 

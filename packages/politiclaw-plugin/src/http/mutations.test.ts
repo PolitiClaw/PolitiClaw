@@ -264,8 +264,41 @@ describe("handlePreferencesUpdate", () => {
       monitoringError: string | null;
     };
     expect(body.monitoringMode).toBe("weekly_digest");
-    expect(body.monitoring).toBeNull();
+    expect(body.monitoring).toEqual({ outcomes: [] });
     expect(body.monitoringError).toBe("gateway unreachable");
+  });
+
+  it("returns the jobs already reconciled when a later job fails", async () => {
+    const db = openMemoryDb();
+    upsertPreferences(db, { address: "742 Evergreen", state: "CA" });
+    const { adapter, jobs } = createInMemoryAdapter();
+    let addCalls = 0;
+    setGatewayCronAdapterForTests({
+      ...adapter,
+      async add(job) {
+        addCalls += 1;
+        if (addCalls === 3) throw new Error("gateway dropped the connection");
+        return adapter.add(job);
+      },
+    });
+
+    const result = await handlePreferencesUpdate(db, {
+      monitoringMode: "full_copilot",
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const body = result.body as {
+      monitoringMode: string;
+      monitoring: { outcomes: { name: string; action: string }[] } | null;
+      monitoringError: string | null;
+    };
+    expect(body.monitoringMode).toBe("full_copilot");
+    expect(body.monitoringError).toBe("gateway dropped the connection");
+    expect(body.monitoring?.outcomes).toEqual([
+      { name: jobs[0]!.name, jobId: jobs[0]!.id, action: "created" },
+      { name: jobs[1]!.name, jobId: jobs[1]!.id, action: "created" },
+    ]);
+    expect(jobs).toHaveLength(2);
   });
 });
 

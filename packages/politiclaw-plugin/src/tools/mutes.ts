@@ -18,14 +18,15 @@ const MutesParams = Type.Object({
     [Type.Literal("add"), Type.Literal("remove"), Type.Literal("list")],
     {
       description:
-        "What to do: 'add' to start suppressing a target, 'remove' to unsuppress, 'list' to see every active mute. " +
+        "What to do: 'add' to mute a target, 'remove' to unmute it, 'list' to see every active mute. " +
         "'add' and 'remove' both require kind+ref; 'list' takes no other params.",
     },
   ),
   kind: Type.Optional(
     Type.Union(MUTE_KINDS.map((kind) => Type.Literal(kind)), {
       description:
-        "Required for action='add' or action='remove'. What to mute: 'bill' (by bill id like '119-hr-1234'), 'rep' (by bioguide id), or 'issue' (by issue slug).",
+        "Required for action='add' or action='remove'. What to mute: 'bill' (by bill id like '119-hr-1234'), 'rep' (by bioguide id), or 'issue' (by issue slug). " +
+        "Only 'bill' mutes filter monitoring output; 'rep' and 'issue' mutes only stop action-moment offers.",
     }),
   ),
   ref: Type.Optional(
@@ -59,10 +60,14 @@ export const mutesTool: AnyAgentTool = {
   name: "politiclaw_mutes",
   label: "Manage monitoring alert mutes (add, remove, list)",
   description:
-    "Manage suppression of monitoring alerts for specific bills, reps, or issues. " +
-    "Pass action='add' with kind+ref (and optional reason) to start suppressing — re-adding " +
+    "Manage mutes for specific bills, reps, or issues. What a mute does depends on its kind. " +
+    "A 'bill' mute drops that bill from politiclaw_check_upcoming_votes (and so from the monitoring " +
+    "runs and digests built on it), drops a committee event when every bill it relates to is muted, " +
+    "and stops action-moment offers for the bill. A 'rep' or 'issue' mute only stops action-moment " +
+    "offers for that rep or issue: it does not filter monitoring alerts, digests, rep scores, or rep " +
+    "reports. Pass action='add' with kind+ref (and optional reason) to mute — re-adding " +
     "the same target refreshes the optional reason and timestamp. Pass action='remove' with " +
-    "kind+ref to unsuppress. Pass action='list' for every active mute, newest first. " +
+    "kind+ref to unmute. Pass action='list' for every active mute, newest first. " +
     "Prefer politiclaw_action_moments with verdict='not_now' or 'stop' when you only want to " +
     "dismiss a single offer rather than silence the bill/rep/issue entirely.",
   parameters: MutesParams,

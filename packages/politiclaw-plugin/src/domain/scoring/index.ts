@@ -378,8 +378,10 @@ export type ScoreRepresentativeResult =
  *     the full truth table.
  *   - `bill_alignment` (current `stance_snapshot_hash`) — which bills touch
  *     which issues. Bills that have not been scored under the current stance
- *     set are invisible to this function; call `politiclaw_score_bill` or
- *     `politiclaw_check_upcoming_votes` first to broaden coverage.
+ *     set are invisible to this function; call `politiclaw_score_bill`
+ *     first to broaden coverage. It is the only tool that writes these rows:
+ *     `politiclaw_check_upcoming_votes` computes alignment for display and
+ *     does not save it.
  *   - `roll_call_votes` + `member_votes` (keyed on `bioguide_id`) — the
  *     actual vote record. House votes come from api.congress.gov; Senate
  *     votes come from voteview.com via the same ingest tool. Both chambers

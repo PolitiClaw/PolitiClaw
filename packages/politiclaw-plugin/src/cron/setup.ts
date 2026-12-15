@@ -15,6 +15,7 @@
 
 import {
   getGatewayCronAdapter,
+  type GatewayCronAdapter,
   type CronAddInput,
   type CronUpdatePatch,
   type GatewayCronJob,
@@ -47,6 +48,22 @@ export type MonitoringSetupResult = {
 export type SetupMonitoringOptions = {
   mode?: MonitoringMode;
 };
+
+/**
+ * Thrown by `setupMonitoring` when a gateway call fails. Carries the
+ * outcomes for the jobs handled before the failure, so a caller can report
+ * which jobs were already changed. `message` is the underlying error's
+ * message, so callers that only read `message` see what they saw before.
+ */
+export class MonitoringSetupError extends Error {
+  readonly outcomes: MonitoringSetupOutcome[];
+
+  constructor(cause: unknown, outcomes: MonitoringSetupOutcome[]) {
+    super(cause instanceof Error ? cause.message : String(cause), { cause });
+    this.name = "MonitoringSetupError";
+    this.outcomes = outcomes;
+  }
+}
 
 export type MonitoringToggleAction = "paused" | "resumed" | "unchanged" | "missing";
 
@@ -137,6 +154,9 @@ function deepEqual(left: unknown, right: unknown): boolean {
  * outcomes.
  *
  * Defaults to `action_only` to match the migration's default value.
+ *
+ * A failed gateway call rejects with `MonitoringSetupError`, which carries
+ * the outcomes for the jobs handled before the failure.
  */
 export async function setupMonitoring(
   options: SetupMonitoringOptions = {},
@@ -146,11 +166,29 @@ export async function setupMonitoring(
   const installNames = new Set(installSet.map((t) => t.name));
 
   const adapter = getGatewayCronAdapter();
+  const outcomes: MonitoringSetupOutcome[] = [];
+  try {
+    await reconcileTemplates(adapter, installNames, outcomes);
+  } catch (error) {
+    throw new MonitoringSetupError(error, outcomes);
+  }
+  return { outcomes };
+}
+
+/**
+ * Walks every template and appends one outcome per job to `outcomes` as it
+ * goes, so the caller still has the completed ones if a gateway call throws
+ * partway through.
+ */
+async function reconcileTemplates(
+  adapter: GatewayCronAdapter,
+  installNames: ReadonlySet<string>,
+  outcomes: MonitoringSetupOutcome[],
+): Promise<void> {
   const existing = await adapter.list({ includeDisabled: true });
   const byName = new Map<string, GatewayCronJob>();
   for (const job of existing) byName.set(job.name, job);
 
-  const outcomes: MonitoringSetupOutcome[] = [];
   for (const template of POLITICLAW_CRON_TEMPLATES) {
     const current = byName.get(template.name);
     if (!installNames.has(template.name)) {
@@ -187,11 +225,20 @@ export async function setupMonitoring(
     const updated = await adapter.update(current.id, patch);
     outcomes.push({ name: template.name, jobId: updated.id, action: "updated" });
   }
-  return { outcomes };
 }
+
+export type ResumeMonitoringOptions = {
+  /**
+   * The saved monitoring mode. When given, only the jobs that mode includes
+   * (`templatesForMode(mode)`) are re-enabled; jobs the mode keeps paused are
+   * left as they are. Omit to re-enable every PolitiClaw-owned job.
+   */
+  mode?: MonitoringMode;
+};
 
 async function toggleMonitoring(
   targetEnabled: boolean,
+  onlyNames?: ReadonlySet<string>,
 ): Promise<MonitoringToggleResult> {
   const adapter = getGatewayCronAdapter();
   const existing = await adapter.list({ includeDisabled: true });
@@ -203,6 +250,10 @@ async function toggleMonitoring(
     const current = byName.get(name);
     if (!current) {
       outcomes.push({ name, jobId: null, action: "missing" });
+      continue;
+    }
+    if (onlyNames && !onlyNames.has(name)) {
+      outcomes.push({ name, jobId: current.id, action: "unchanged" });
       continue;
     }
     if (current.enabled === targetEnabled) {
@@ -228,9 +279,16 @@ export function pauseMonitoring(): Promise<MonitoringToggleResult> {
 }
 
 /**
- * Re-enable all PolitiClaw-owned cron jobs. Does not (re)install jobs that
- * were never created — use `setupMonitoring` for that.
+ * Re-enable PolitiClaw-owned cron jobs. With `options.mode`, only the jobs
+ * that mode includes are re-enabled, so a resume never switches on a job the
+ * saved mode keeps paused (those report `unchanged`). Without a mode, every
+ * installed PolitiClaw job is re-enabled. Does not (re)install jobs that were
+ * never created — use `setupMonitoring` for that.
  */
-export function resumeMonitoring(): Promise<MonitoringToggleResult> {
-  return toggleMonitoring(true);
+export function resumeMonitoring(
+  options: ResumeMonitoringOptions = {},
+): Promise<MonitoringToggleResult> {
+  if (options.mode === undefined) return toggleMonitoring(true);
+  const inMode = new Set(templatesForMode(options.mode).map((t) => t.name));
+  return toggleMonitoring(true, inMode);
 }

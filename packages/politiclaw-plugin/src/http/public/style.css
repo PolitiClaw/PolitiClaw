@@ -279,6 +279,10 @@ a {
   padding: 0.35rem 0.5rem;
 }
 
+.pc-form-hint {
+  font-size: 0.8rem;
+}
+
 .pc-form-row {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

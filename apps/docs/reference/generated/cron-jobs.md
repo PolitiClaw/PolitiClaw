@@ -28,7 +28,7 @@ Run the PolitiClaw weekly summary. Read the politiclaw-summary skill and follow 
 
 ## politiclaw.rep_vote_watch
 
-- Description: Every 6h: checks for new or materially changed federal bills and committee events affecting tracked issues (change-detection-gated, so quiet windows produce no output). Pair with politiclaw_ingest_votes for tier-1 House and tier-2 Senate roll calls.
+- Description: Every 6h: checks for new or materially changed federal bills and committee events affecting tracked issues (change-detection-gated: a quiet window posts a one-line note instead of an alert). Pair with politiclaw_ingest_votes for tier-1 House and tier-2 Senate roll calls.
 - Schedule: every 6 hour(s)
 - Session target: `isolated`
 - Wake mode: `next-heartbeat`
@@ -42,7 +42,7 @@ Run the PolitiClaw rep-vote watch. Read the politiclaw-monitoring skill. Call po
 
 ## politiclaw.tracked_hearings
 
-- Description: Every 12h: surfaces newly-scheduled committee hearings and markups whose related bills touch the user's declared issue stances. Silent when no tracked issues are on upcoming committee agendas.
+- Description: Every 12h: surfaces newly-scheduled committee hearings and markups whose related bills touch the user's declared issue stances. Posts a one-line note when no tracked issues are on upcoming committee agendas.
 - Schedule: every 12 hour(s)
 - Session target: `isolated`
 - Wake mode: `next-heartbeat`

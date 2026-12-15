@@ -219,7 +219,7 @@ The tool returns a `monitoringContract`. Render it as one block:
 
 - Address (resolved or not)
 - Top stances by weight
-- "Monitoring mode: weekly_digest — Sunday summary plus monthly rep report."
+- "Monitoring mode: weekly_digest — summary every 7 days plus monthly rep report."
 - "Accountability: nudge me — I'll add a 'Your move' section."
 - "Watching:" — list active jobs with what each one watches for.
 - "Not watching:" — list inactive jobs with the reason

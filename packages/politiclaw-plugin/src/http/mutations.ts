@@ -19,8 +19,11 @@
 import { Type } from "@sinclair/typebox";
 
 import {
+  MonitoringSetupError,
   pauseMonitoring,
   resumeMonitoring,
+  setupMonitoring,
+  type MonitoringSetupResult,
   type MonitoringToggleResult,
 } from "../cron/setup.js";
 import {
@@ -33,6 +36,7 @@ import {
   ACCOUNTABILITY_VALUES,
   ACTION_PROMPTING_VALUES,
   MONITORING_MODE_VALUES,
+  getPreferences,
   recordStanceSignal,
   setAccountability,
   setActionPrompting,
@@ -108,6 +112,18 @@ export type PreferencesUpdateResult = {
   accountability: AccountabilityMode | null;
   actionPrompting: ActionPrompting | null;
   upsertedIssueStances: IssueStanceRow[];
+  /**
+   * Cron reconcile outcome; null when the request carried no
+   * `monitoringMode`. When `monitoringError` is set this is partial: it
+   * lists only the jobs handled before the failure (none if the job list
+   * itself could not be read), and those changes are not rolled back.
+   */
+  monitoring: MonitoringSetupResult | null;
+  /**
+   * Set when the mode was saved but the gateway cron jobs could not all be
+   * reconciled to it. The preference write is not rolled back.
+   */
+  monitoringError: string | null;
 };
 
 /**
@@ -117,13 +133,19 @@ export type PreferencesUpdateResult = {
  * remain agent-only so the dashboard stays a thin edit surface, not an
  * alternate runtime.
  *
+ * A request that carries `monitoringMode` also reconciles the gateway cron
+ * jobs to that mode with `setupMonitoring`, the same call
+ * `politiclaw_configure` makes at stage `complete`: jobs the mode includes
+ * are installed or re-enabled, jobs it excludes are paused. A request without
+ * `monitoringMode` leaves cron jobs alone.
+ *
  * `issueStances` are upserted one by one so a partial failure on one stance
  * does not roll back the rest.
  */
-export function handlePreferencesUpdate(
+export async function handlePreferencesUpdate(
   db: PolitiClawDb,
   raw: unknown,
-): MutationResult {
+): Promise<MutationResult> {
   const parsed = safeParse(PreferencesUpdateSchema, raw);
   if (!parsed.ok) {
     return {
@@ -236,6 +258,22 @@ export function handlePreferencesUpdate(
     };
   }
 
+  // The mode is saved at this point. Reconcile before the stance loop so an
+  // invalid stance further down cannot leave the saved mode and the cron
+  // jobs disagreeing.
+  let monitoring: MonitoringSetupResult | null = null;
+  let monitoringError: string | null = null;
+  if (body.monitoringMode !== undefined) {
+    try {
+      monitoring = await setupMonitoring({ mode: body.monitoringMode });
+    } catch (err) {
+      monitoringError = err instanceof Error ? err.message : String(err);
+      if (err instanceof MonitoringSetupError) {
+        monitoring = { outcomes: err.outcomes };
+      }
+    }
+  }
+
   const upsertedIssueStances: IssueStanceRow[] = [];
   if (body.issueStances) {
     for (const stance of body.issueStances) {
@@ -267,6 +305,8 @@ export function handlePreferencesUpdate(
     accountability: accountabilityResult,
     actionPrompting: actionPromptingResult,
     upsertedIssueStances,
+    monitoring,
+    monitoringError,
   };
   return { ok: true, status: 200, body: result };
 }
@@ -278,13 +318,18 @@ const MonitoringToggleSchema = Type.Object({
 export type MonitoringToggleBody = { enabled: boolean };
 
 /**
- * Bulk-toggle the entire PolitiClaw cron set on or off. Handlers don't touch
- * jobs the user authored — `pauseMonitoring`/`resumeMonitoring` filter to
- * `politiclaw.*` names internally. Returns the per-job outcome so the
- * dashboard can render which jobs actually flipped vs. were already in the
- * target state.
+ * Bulk-toggle the PolitiClaw cron set. `enabled: false` pauses every
+ * PolitiClaw job. `enabled: true` re-enables only the jobs the saved
+ * monitoring mode includes, so a resume never switches on a job that mode
+ * keeps paused; with no preferences row it uses `action_only`, the same
+ * default `setupMonitoring` and the monitoring contract assume. Handlers
+ * don't touch jobs the user authored — `pauseMonitoring`/`resumeMonitoring`
+ * filter to `politiclaw.*` names internally. Returns the per-job outcome so
+ * the dashboard can render which jobs actually flipped vs. were already in
+ * the target state.
  */
 export async function handleMonitoringToggle(
+  db: PolitiClawDb,
   raw: unknown,
 ): Promise<MutationResult> {
   const parsed = safeParse(MonitoringToggleSchema, raw);
@@ -301,9 +346,13 @@ export async function handleMonitoringToggle(
   }
   let result: MonitoringToggleResult;
   try {
-    result = parsed.data.enabled
-      ? await resumeMonitoring()
-      : await pauseMonitoring();
+    if (parsed.data.enabled) {
+      const mode: MonitoringMode =
+        getPreferences(db)?.monitoringMode ?? "action_only";
+      result = await resumeMonitoring({ mode });
+    } else {
+      result = await pauseMonitoring();
+    }
   } catch (err) {
     return {
       ok: false,

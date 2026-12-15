@@ -6,14 +6,14 @@
 
 ## Description
 
-Persist a reminder with a slot-filled checklist anchored to a bill, upcoming committee event, or election date. Reminders do not self-notify; the existing monitoring crons re-read them and surface ones whose deadline is within 48 hours. Use this when the user says 'remind me' rather than 'draft' — letters/call scripts are separate flows.
+Persist a reminder with a slot-filled checklist anchored to a bill, upcoming committee event, or election date. The reminder is saved and shown once in this tool's reply. Nothing notifies the user later: no monitoring job reads reminders back, so say plainly that it will not alert them on its own. Use this when the user says 'remind me' rather than 'draft' — letters/call scripts are separate flows.
 
 ## Parameters
 
 | Name | Required | Type | Description |
 | --- | --- | --- | --- |
 | `title` | yes | `string` | Short user-facing label for the reminder. |
-| `deadline` | no | `string` | Optional ISO-8601 date or datetime. When set, the monitoring crons surface the reminder as it comes due. |
+| `deadline` | no | `string` | Optional ISO-8601 date or datetime, saved with the reminder and shown in the reply. It does not trigger an alert. |
 | `anchor` | yes | `object \| object \| object` |  |
 | `extraSteps` | no | `string[]` | Optional user-supplied checklist items appended verbatim in order. |
 
@@ -34,7 +34,7 @@ Persist a reminder with a slot-filled checklist anchored to a bill, upcoming com
     },
     "deadline": {
       "minLength": 1,
-      "description": "Optional ISO-8601 date or datetime. When set, the monitoring crons surface the reminder as it comes due.",
+      "description": "Optional ISO-8601 date or datetime, saved with the reminder and shown in the reply. It does not trigger an alert.",
       "type": "string"
     },
     "anchor": {

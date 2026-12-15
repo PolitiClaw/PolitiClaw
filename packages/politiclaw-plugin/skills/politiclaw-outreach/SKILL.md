@@ -179,10 +179,12 @@ send path stays outside the tool.
 Three different user actions, three different tools. Keep them distinct —
 conflating them confuses the user and corrupts the feedback signal.
 
-- **Reminder** (`politiclaw_create_reminder`) = a proactive bookmark. "Remind
-  me to check this again before the vote." Stored in the `reminders` table;
-  surfaced by the monitoring crons when the deadline is within 48 hours. Use
-  when the user wants a nudge later, not silence now.
+- **Reminder** (`politiclaw_create_reminder`) = a saved bookmark. "Remind
+  me to check this again before the vote." Stored in the `reminders` table
+  and shown once in the tool's reply. Nothing notifies the user later: no
+  monitoring job reads reminders back. Use when the user wants the deadline
+  and steps written down, not silence now, and tell them it will not alert
+  them on its own.
 - **Stop on an action package** (`politiclaw_action_moments` with
   `action='dismiss'` and `verdict='stop'`) = "don't offer this specific
   decision again." Scoped to the `(trigger_class, bill, rep, issue,

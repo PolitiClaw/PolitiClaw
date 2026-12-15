@@ -183,7 +183,7 @@ function renderPending(
     lines.push("");
   }
   lines.push(
-    "Use politiclaw_resolve_auto_rating with action='promote' (accept AI's call), 'override' (set your own direction), or 'skip' (mark for exclusion).",
+    "Use politiclaw_resolve_auto_rating with action='promote' (accept AI's call), 'override' (set your own direction), or 'skip' (record that you passed on it; scoring is unaffected).",
   );
   return lines.join("\n");
 }
@@ -260,7 +260,7 @@ export const resolveAutoRatingTool: AnyAgentTool = {
     "Apply human judgment to a bill the AI classifier surfaced for review. " +
     "promote: accept the AI's call for a single stance (advances → agree, obstructs → disagree); requires stanceSlug; errors on mixed/unclear. " +
     "override: record your own agree/disagree; pass stanceSlug to scope to one stance, omit it to apply to every stance the bill matches. " +
-    "skip: record a bill-level 'skip' signal so the bill is excluded from rep scoring across all stances.",
+    "skip: record a bill-level 'skip' signal. Rep scoring ignores skip signals, so this does not exclude the bill from scores and does not remove it from the review list; it only records that you passed on it.",
   parameters: ResolveParams,
   async execute(_toolCallId, rawParams) {
     const parsed = safeParse(ResolveParams, rawParams);
@@ -274,8 +274,9 @@ export const resolveAutoRatingTool: AnyAgentTool = {
     const { db } = getStorage();
 
     if (action === "skip") {
-      // Skip stays bill-level by design — "exclude this bill from rep
-      // scoring entirely" doesn't naturally split across stances.
+      // Skip stays bill-level by design — passing on a bill doesn't
+      // naturally split across stances. Scoring ignores skip signals, so
+      // this records the decision without excluding the bill.
       const id = recordStanceSignal(db, {
         billId,
         direction: "skip",
@@ -368,7 +369,7 @@ export const resolveAutoRatingTool: AnyAgentTool = {
     if (directionRow.kind === "mixed" || directionRow.kind === "unclear") {
       return textResult(
         `Cannot promote a '${directionRow.kind}' AI rating — there is no single direction to accept. ` +
-          `Use action='override' to record your own direction, or 'skip' to exclude the bill.`,
+          `Use action='override' to record your own direction, or 'skip' to record that you passed on it.`,
         { status: "unpromotable", kind: directionRow.kind },
       );
     }

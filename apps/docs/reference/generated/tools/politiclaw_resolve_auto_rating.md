@@ -6,7 +6,7 @@
 
 ## Description
 
-Apply human judgment to a bill the AI classifier surfaced for review. promote: accept the AI's call for a single stance (advances → agree, obstructs → disagree); requires stanceSlug; errors on mixed/unclear. override: record your own agree/disagree; pass stanceSlug to scope to one stance, omit it to apply to every stance the bill matches. skip: record a bill-level 'skip' signal so the bill is excluded from rep scoring across all stances.
+Apply human judgment to a bill the AI classifier surfaced for review. promote: accept the AI's call for a single stance (advances → agree, obstructs → disagree); requires stanceSlug; errors on mixed/unclear. override: record your own agree/disagree; pass stanceSlug to scope to one stance, omit it to apply to every stance the bill matches. skip: record a bill-level 'skip' signal. Rep scoring ignores skip signals, so this does not exclude the bill from scores and does not remove it from the review list; it only records that you passed on it.
 
 ## Parameters
 

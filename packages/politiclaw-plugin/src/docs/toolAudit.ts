@@ -139,6 +139,6 @@ export const TOOL_AUDIT_ENTRIES: readonly ToolAuditEntry[] = [
     name: "politiclaw_resolve_auto_rating",
     tier: "advanced",
     docsAction: "follow-up-or-advanced-docs",
-    rationale: "Companion to politiclaw_review_auto_ratings: promote (accept the AI call), override (record your own direction), or skip (exclude from rep scoring). Records signals with source='review' for audit attribution.",
+    rationale: "Companion to politiclaw_review_auto_ratings: promote (accept the AI call), override (record your own direction), or skip (record a pass; scoring ignores skip signals). Records signals with source='review' for audit attribution.",
   },
 ] as const;

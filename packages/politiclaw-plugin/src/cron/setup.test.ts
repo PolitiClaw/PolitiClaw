@@ -9,6 +9,7 @@ import {
   type GatewayCronJob,
 } from "./gatewayAdapter.js";
 import {
+  MonitoringSetupError,
   pauseMonitoring,
   resumeMonitoring,
   setupMonitoring,
@@ -376,6 +377,60 @@ describe("setupMonitoring", () => {
   });
 });
 
+describe("setupMonitoring failure", () => {
+  beforeEach(() => {
+    resetGatewayCronAdapterForTests();
+  });
+
+  it("rejects with the outcomes collected before a failing gateway call", async () => {
+    const { adapter } = createInMemoryAdapter();
+    let addCalls = 0;
+    setGatewayCronAdapterForTests({
+      ...adapter,
+      async add(job) {
+        addCalls += 1;
+        if (addCalls === 2) throw new Error("cron.add refused");
+        return adapter.add(job);
+      },
+    });
+
+    const error = await setupMonitoring({ mode: "full_copilot" }).then(
+      () => null,
+      (caught: unknown) => caught,
+    );
+    expect(error).toBeInstanceOf(MonitoringSetupError);
+    const setupError = error as MonitoringSetupError;
+    expect(setupError.message).toBe("cron.add refused");
+    expect(setupError.outcomes).toHaveLength(1);
+    expect(setupError.outcomes[0]).toMatchObject({
+      name: POLITICLAW_CRON_TEMPLATES[0]!.name,
+      action: "created",
+    });
+  });
+
+  it("rejects with no outcomes when the job list cannot be read", async () => {
+    setGatewayCronAdapterForTests({
+      async list() {
+        throw new Error("cron.list refused");
+      },
+      async add() {
+        throw new Error("unused");
+      },
+      async update() {
+        throw new Error("unused");
+      },
+    });
+
+    const error = await setupMonitoring({ mode: "weekly_digest" }).then(
+      () => null,
+      (caught: unknown) => caught,
+    );
+    expect(error).toBeInstanceOf(MonitoringSetupError);
+    expect((error as MonitoringSetupError).message).toBe("cron.list refused");
+    expect((error as MonitoringSetupError).outcomes).toEqual([]);
+  });
+});
+
 describe("pauseMonitoring / resumeMonitoring", () => {
   beforeEach(() => {
     resetGatewayCronAdapterForTests();
@@ -444,5 +499,34 @@ describe("pauseMonitoring / resumeMonitoring", () => {
     for (const job of jobs) {
       expect(job.enabled).toBe(true);
     }
+  });
+
+  it("resume with a mode re-enables only that mode's jobs", async () => {
+    const { adapter, jobs } = createInMemoryAdapter();
+    setGatewayCronAdapterForTests(adapter);
+
+    await setupMonitoring({ mode: "full_copilot" });
+    await pauseMonitoring();
+    const resumed = await resumeMonitoring({ mode: "action_only" });
+
+    const inMode = new Set(templatesForMode("action_only").map((t) => t.name));
+    expect(resumed.outcomes).toHaveLength(POLITICLAW_CRON_NAMES.length);
+    for (const outcome of resumed.outcomes) {
+      expect(outcome.action).toBe(inMode.has(outcome.name) ? "resumed" : "unchanged");
+    }
+    for (const job of jobs) {
+      expect(job.enabled).toBe(inMode.has(job.name));
+    }
+  });
+
+  it("resume with a mode leaves an enabled out-of-mode job as it is", async () => {
+    const { adapter, jobs } = createInMemoryAdapter();
+    setGatewayCronAdapterForTests(adapter);
+
+    await setupMonitoring({ mode: "full_copilot" });
+    const resumed = await resumeMonitoring({ mode: "off" });
+
+    expect(resumed.outcomes.every((o) => o.action === "unchanged")).toBe(true);
+    expect(jobs.every((job) => job.enabled)).toBe(true);
   });
 });

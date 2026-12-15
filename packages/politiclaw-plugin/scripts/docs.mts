@@ -1008,7 +1008,7 @@ function collectManifestAndPackagingIssues(): PublishedDocPolicyIssue[] {
   // in the order they are checked below:
   //   (1) openclaw.plugin.json:version falling behind package.json:version,
   //   (2) hidden-doc shorthand (tier-N, ADR-N, §N, Phase Na) sneaking back
-  //       into the user-visible manifest, banned by AGENTS.md,
+  //       into the user-visible manifest, where readers cannot look it up,
   //   (3) plugin-owned tools registered at runtime but omitted from
   //       openclaw.plugin.json:contracts.tools, which breaks tool discovery
   //       per docs.openclaw.ai/plugins/building-plugins and
@@ -1078,7 +1078,8 @@ function collectManifestAndPackagingIssues(): PublishedDocPolicyIssue[] {
         file: manifestRel,
         message:
           `contains hidden-doc shorthand '${match[0]}' (${label}); the manifest ` +
-          `is user-visible and must be self-contained per AGENTS.md`,
+          `is user-visible, so spell out what it means instead of citing an ` +
+          `internal document readers cannot open`,
       });
     }
   }

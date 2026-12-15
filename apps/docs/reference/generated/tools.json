@@ -59,7 +59,7 @@
         "name": "monitoringMode",
         "required": false,
         "type": "\"off\" | \"quiet_watch\" | \"weekly_digest\" | \"action_only\" | \"full_copilot\"",
-        "description": "How PolitiClaw should watch for you. Pass one of: 'off' (Paused — nothing runs on its own), 'quiet_watch' (Quiet watch — silent unless tracked bills/hearings materially change), 'weekly_digest' (Weekly digest — Sunday summary plus monthly rep report), 'action_only' (Action only — quiet except when elections are near or tracked items change), 'full_copilot' (Full copilot — everything on). Read the parenthetical labels to the user, never the enum. Defaults to 'action_only' when first configuring unless a mode is already saved."
+        "description": "How PolitiClaw should watch for you. Pass one of: 'off' (Paused — nothing runs on its own), 'quiet_watch' (Quiet watch — alerts only when tracked bills/hearings materially change; a check that finds nothing posts a one-line note), 'weekly_digest' (Weekly digest — summary every 7 days, counted from when monitoring was set up, plus monthly rep report), 'action_only' (Action only — quiet except when elections are near or tracked items change), 'full_copilot' (Full copilot — everything on). Read the parenthetical labels to the user, never the enum. Defaults to 'action_only' when first configuring unless a mode is already saved."
       },
       {
         "name": "accountability",
@@ -207,7 +207,7 @@
           }
         },
         "monitoringMode": {
-          "description": "How PolitiClaw should watch for you. Pass one of: 'off' (Paused — nothing runs on its own), 'quiet_watch' (Quiet watch — silent unless tracked bills/hearings materially change), 'weekly_digest' (Weekly digest — Sunday summary plus monthly rep report), 'action_only' (Action only — quiet except when elections are near or tracked items change), 'full_copilot' (Full copilot — everything on). Read the parenthetical labels to the user, never the enum. Defaults to 'action_only' when first configuring unless a mode is already saved.",
+          "description": "How PolitiClaw should watch for you. Pass one of: 'off' (Paused — nothing runs on its own), 'quiet_watch' (Quiet watch — alerts only when tracked bills/hearings materially change; a check that finds nothing posts a one-line note), 'weekly_digest' (Weekly digest — summary every 7 days, counted from when monitoring was set up, plus monthly rep report), 'action_only' (Action only — quiet except when elections are near or tracked items change), 'full_copilot' (Full copilot — everything on). Read the parenthetical labels to the user, never the enum. Defaults to 'action_only' when first configuring unless a mode is already saved.",
           "anyOf": [
             {
               "const": "off",
@@ -838,7 +838,7 @@
     "groupId": "bills",
     "groupLabel": "Bills and votes",
     "sourcePath": "packages/politiclaw-plugin/src/tools/review.ts",
-    "description": "Apply human judgment to a bill the AI classifier surfaced for review. promote: accept the AI's call for a single stance (advances → agree, obstructs → disagree); requires stanceSlug; errors on mixed/unclear. override: record your own agree/disagree; pass stanceSlug to scope to one stance, omit it to apply to every stance the bill matches. skip: record a bill-level 'skip' signal so the bill is excluded from rep scoring across all stances.",
+    "description": "Apply human judgment to a bill the AI classifier surfaced for review. promote: accept the AI's call for a single stance (advances → agree, obstructs → disagree); requires stanceSlug; errors on mixed/unclear. override: record your own agree/disagree; pass stanceSlug to scope to one stance, omit it to apply to every stance the bill matches. skip: record a bill-level 'skip' signal. Rep scoring ignores skip signals, so this does not exclude the bill from scores and does not remove it from the review list; it only records that you passed on it.",
     "parameters": [
       {
         "name": "billId",
@@ -1162,19 +1162,19 @@
     "groupId": "monitoring",
     "groupLabel": "Monitoring and cadence",
     "sourcePath": "packages/politiclaw-plugin/src/tools/mutes.ts",
-    "description": "Manage suppression of monitoring alerts for specific bills, reps, or issues. Pass action='add' with kind+ref (and optional reason) to start suppressing — re-adding the same target refreshes the optional reason and timestamp. Pass action='remove' with kind+ref to unsuppress. Pass action='list' for every active mute, newest first. Prefer politiclaw_action_moments with verdict='not_now' or 'stop' when you only want to dismiss a single offer rather than silence the bill/rep/issue entirely.",
+    "description": "Manage mutes for specific bills, reps, or issues. What a mute does depends on its kind. A 'bill' mute drops that bill from politiclaw_check_upcoming_votes (and so from the monitoring runs and digests built on it), drops a committee event when every bill it relates to is muted, and stops action-moment offers for the bill. A 'rep' or 'issue' mute only stops action-moment offers for that rep or issue: it does not filter monitoring alerts, digests, rep scores, or rep reports. Pass action='add' with kind+ref (and optional reason) to mute — re-adding the same target refreshes the optional reason and timestamp. Pass action='remove' with kind+ref to unmute. Pass action='list' for every active mute, newest first. Prefer politiclaw_action_moments with verdict='not_now' or 'stop' when you only want to dismiss a single offer rather than silence the bill/rep/issue entirely.",
     "parameters": [
       {
         "name": "action",
         "required": true,
         "type": "\"add\" | \"remove\" | \"list\"",
-        "description": "What to do: 'add' to start suppressing a target, 'remove' to unsuppress, 'list' to see every active mute. 'add' and 'remove' both require kind+ref; 'list' takes no other params."
+        "description": "What to do: 'add' to mute a target, 'remove' to unmute it, 'list' to see every active mute. 'add' and 'remove' both require kind+ref; 'list' takes no other params."
       },
       {
         "name": "kind",
         "required": false,
         "type": "\"bill\" | \"rep\" | \"issue\"",
-        "description": "Required for action='add' or action='remove'. What to mute: 'bill' (by bill id like '119-hr-1234'), 'rep' (by bioguide id), or 'issue' (by issue slug)."
+        "description": "Required for action='add' or action='remove'. What to mute: 'bill' (by bill id like '119-hr-1234'), 'rep' (by bioguide id), or 'issue' (by issue slug). Only 'bill' mutes filter monitoring output; 'rep' and 'issue' mutes only stop action-moment offers."
       },
       {
         "name": "ref",
@@ -1196,7 +1196,7 @@
       ],
       "properties": {
         "action": {
-          "description": "What to do: 'add' to start suppressing a target, 'remove' to unsuppress, 'list' to see every active mute. 'add' and 'remove' both require kind+ref; 'list' takes no other params.",
+          "description": "What to do: 'add' to mute a target, 'remove' to unmute it, 'list' to see every active mute. 'add' and 'remove' both require kind+ref; 'list' takes no other params.",
           "anyOf": [
             {
               "const": "add",
@@ -1213,7 +1213,7 @@
           ]
         },
         "kind": {
-          "description": "Required for action='add' or action='remove'. What to mute: 'bill' (by bill id like '119-hr-1234'), 'rep' (by bioguide id), or 'issue' (by issue slug).",
+          "description": "Required for action='add' or action='remove'. What to mute: 'bill' (by bill id like '119-hr-1234'), 'rep' (by bioguide id), or 'issue' (by issue slug). Only 'bill' mutes filter monitoring output; 'rep' and 'issue' mutes only stop action-moment offers.",
           "anyOf": [
             {
               "const": "bill",
@@ -1246,7 +1246,7 @@
     "groupId": "monitoring",
     "groupLabel": "Monitoring and cadence",
     "sourcePath": "packages/politiclaw-plugin/src/tools/reminder.ts",
-    "description": "Persist a reminder with a slot-filled checklist anchored to a bill, upcoming committee event, or election date. Reminders do not self-notify; the existing monitoring crons re-read them and surface ones whose deadline is within 48 hours. Use this when the user says 'remind me' rather than 'draft' — letters/call scripts are separate flows.",
+    "description": "Persist a reminder with a slot-filled checklist anchored to a bill, upcoming committee event, or election date. The reminder is saved and shown once in this tool's reply. Nothing notifies the user later: no monitoring job reads reminders back, so say plainly that it will not alert them on its own. Use this when the user says 'remind me' rather than 'draft' — letters/call scripts are separate flows.",
     "parameters": [
       {
         "name": "title",
@@ -1258,7 +1258,7 @@
         "name": "deadline",
         "required": false,
         "type": "string",
-        "description": "Optional ISO-8601 date or datetime. When set, the monitoring crons surface the reminder as it comes due."
+        "description": "Optional ISO-8601 date or datetime, saved with the reminder and shown in the reply. It does not trigger an alert."
       },
       {
         "name": "anchor",
@@ -1287,7 +1287,7 @@
         },
         "deadline": {
           "minLength": 1,
-          "description": "Optional ISO-8601 date or datetime. When set, the monitoring crons surface the reminder as it comes due.",
+          "description": "Optional ISO-8601 date or datetime, saved with the reminder and shown in the reply. It does not trigger an alert.",
           "type": "string"
         },
         "anchor": {

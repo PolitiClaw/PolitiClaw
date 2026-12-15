@@ -80,7 +80,7 @@ roll-call and the stance it conflicts with; do not editorialize.
 >     cuts against that stance.
 >     What happened: roll call 142, passed 218-215 · tier 1 (api.congress.gov).
 >     Next: politiclaw_draft_outreach (format='letter') to Rep. Smith, or
->     politiclaw_mutes (action='add') if this issue isn't worth tracking for you.
+>     politiclaw_issue_stances (action='delete') if this issue isn't worth tracking for you.
 
 Aligned votes are bundled to a count in weekly digests, not surfaced per-item
 ("Rep. Smith aligned with your stances on 3 of 4 counted votes this week").
@@ -175,7 +175,9 @@ Rendering rules:
 - On "stop suggesting this," call `politiclaw_action_moments` with
   `action='dismiss'` and `verdict='stop'`, NOT `politiclaw_mutes`. Escalate
   to a mute only when the user explicitly asks to silence the bill/rep/issue
-  entirely.
+  entirely, and say what the mute covers: a `bill` mute also removes the
+  bill from monitoring output, while a `rep` or `issue` mute only stops
+  action offers for that rep or issue (see Muting below).
 - On "not now," call `politiclaw_action_moments` with `action='dismiss'`
   and `verdict='not_now'`. The offer for the same target is suppressed for
   7 days and can re-surface after that if the trigger still holds.
@@ -238,8 +240,8 @@ are product-shaped and persisted directly to the `monitoring_mode`
 column:
 
 - `off` — no monitoring jobs installed.
-- `quiet_watch` — rep-vote watch + hearings only. Silent unless something
-  materially changes.
+- `quiet_watch` — rep-vote watch + hearings only. Alerts only when something
+  materially changes; a quiet run posts the one-line silent-ok message.
 - `weekly_digest` — rep-vote watch + hearings + weekly summary + monthly rep
   report. No proximity alert.
 - `action_only` (default) — rep-vote watch + hearings + the proximity alert
@@ -299,15 +301,27 @@ This is the canonical accountability surface. Frame it as an answer to
 
 When the user says "stop alerting me about X" or "I'm done with this one,"
 call `politiclaw_mutes` with `action='add'` and the appropriate kind
-(`bill`, `rep`, or `issue`) and ref. The monitoring loop will suppress that
-target on every future run and will surface a compact
-`(N bills suppressed by mute list)` note so the user can see the filter is
-still active. Use `politiclaw_mutes` with `action='list'` to show current
-mutes and `action='remove'` to reverse the decision. A bill mute
-also suppresses any upcoming committee event whose every related bill is
-muted — events that still touch unmuted bills pass through normally. Prefer
-muting over silently dropping topics from summaries; the user should be able
-to audit what was suppressed.
+(`bill`, `rep`, or `issue`) and ref. What the mute does depends on the kind,
+so tell the user which they are getting:
+
+- A `bill` mute filters monitoring output. The monitoring loop drops that
+  bill on every future run and surfaces a compact
+  `(N bills suppressed by mute list)` note so the user can see the filter is
+  still active. It also drops any upcoming committee event whose every
+  related bill is muted — events that still touch unmuted bills pass through
+  normally — and stops action offers for the bill.
+- A `rep` or `issue` mute does **not** filter monitoring output. It only
+  stops action offers for that rep or issue. Bills on a muted issue and
+  votes by a muted rep still appear in alerts, digests, and rep reports. If
+  the user wants an issue out of monitoring, the working options are muting
+  the specific bills or removing the stance with `politiclaw_issue_stances`
+  (`action='delete'`); do not promise that a `rep` or `issue` mute will
+  quiet alerts.
+
+Use `politiclaw_mutes` with `action='list'` to show current mutes and
+`action='remove'` to reverse the decision. Prefer muting over silently
+dropping topics from summaries; the user should be able to audit what was
+suppressed.
 
 ## 9. When to stay silent
 

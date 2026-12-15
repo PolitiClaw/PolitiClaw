@@ -4,7 +4,7 @@ Thanks for taking the time to contribute. PolitiClaw is a local-first OpenClaw p
 
 ## Prerequisites
 
-- Node `>=24.22.1 <25` or `>=26.12.1` at the workspace root (`>=22.5.0` for the plugin package). The installed OpenClaw peer enforces that floor. CI runs on Node 24.22.1 or newer within the 24.x line.
+- Node `>=24.16.0 <25` or `>=26.1.0` at the workspace root (`>=22.5.0` for the plugin package). The installed OpenClaw peer (2026.11.3 in `package-lock.json`) enforces that floor. CI runs on Node 24.16.0 or newer within the 24.x line.
 - npm (the workspace uses `package-lock.json` and `npm ci` in CI).
 - A working OpenClaw gateway if you want to exercise the plugin end-to-end. See [`packages/politiclaw-plugin/README.md`](packages/politiclaw-plugin/README.md).
 

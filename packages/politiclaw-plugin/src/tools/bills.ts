@@ -3,11 +3,11 @@ import type { AnyAgentTool } from "openclaw/plugin-sdk/plugin-entry";
 
 import { getBillDetail, searchBills, type StoredBill } from "../domain/bills/index.js";
 import { createBillsResolver } from "../sources/bills/index.js";
+import { currentCongress } from "../sources/common/congress.js";
 import type { BillRef } from "../sources/bills/types.js";
 import { getPluginConfig, getStorage } from "../storage/context.js";
 import { safeParse } from "../validation/typebox.js";
 
-const DEFAULT_CONGRESS = 119;
 const BILL_TYPES = [
   "HR",
   "S",
@@ -25,7 +25,8 @@ const SearchBillsParams = Type.Object({
   congress: Type.Optional(
     Type.Integer({
       minimum: 1,
-      description: "Congress number. Defaults to the 119th (2025-2027).",
+      description:
+        "Congress number. Defaults to the Congress in session today; a new one begins January 3 of each odd year.",
     }),
   ),
   billType: Type.Optional(
@@ -148,7 +149,7 @@ export const searchBillsTool: AnyAgentTool = {
       db,
       resolver,
       {
-        congress: input.congress ?? DEFAULT_CONGRESS,
+        congress: input.congress ?? currentCongress(),
         billType,
         titleContains: input.titleContains,
         fromDateTime: input.fromDateTime,

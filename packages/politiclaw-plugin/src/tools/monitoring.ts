@@ -14,13 +14,12 @@ import { ALIGNMENT_DISCLAIMER } from "../domain/scoring/index.js";
 import type { LlmClient } from "../domain/scoring/direction.js";
 import type { DirectionForStance } from "../domain/scoring/direction.js";
 import { createBillsResolver } from "../sources/bills/index.js";
+import { currentCongress } from "../sources/common/congress.js";
 import { createUpcomingVotesResolver } from "../sources/upcomingVotes/index.js";
 import { congressGovPublicBillUrl } from "../sources/bills/types.js";
 import type { StanceMatch } from "../domain/scoring/alignment.js";
 import { getPluginConfig, getStorage } from "../storage/context.js";
 import { safeParse } from "../validation/typebox.js";
-
-const DEFAULT_CONGRESS = 119;
 
 /**
  * Test seam: production currently has no LLM transport wired for directional
@@ -38,7 +37,8 @@ const CheckUpcomingVotesParams = Type.Object({
   congress: Type.Optional(
     Type.Integer({
       minimum: 1,
-      description: "Congress number. Defaults to the 119th (2025-2027).",
+      description:
+        "Congress number. Defaults to the Congress in session today; a new one begins January 3 of each odd year.",
     }),
   ),
   billType: Type.Optional(
@@ -564,7 +564,7 @@ export const checkUpcomingVotesTool: AnyAgentTool = {
       );
     }
     const input = parsed.data;
-    const congress = input.congress ?? DEFAULT_CONGRESS;
+    const congress = input.congress ?? currentCongress();
 
     const { db } = getStorage();
     const cfg = getPluginConfig();

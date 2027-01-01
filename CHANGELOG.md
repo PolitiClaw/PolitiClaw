@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Fixed
+- `politiclaw_search_bills`, `politiclaw_ingest_votes`, and `politiclaw_check_upcoming_votes` now default to the Congress in session on the day they run. The default was fixed at the 119th, so once the 120th began on January 3, 2027, a call without a `congress` argument would have kept asking for the previous Congress. Passing `congress` still overrides the default.
 - `/politiclaw-doctor` now reads cron job state from the gateway, as the `politiclaw_doctor` tool does. The "Monitoring cron jobs" check used to report `warn` on every run, so the command could never report better than WARN overall.
 - Dashboard: saving a monitoring mode now reconciles the cron jobs to it (installs or re-enables the jobs the mode includes, pauses the rest), the same step `politiclaw_configure` runs. Before, the new mode was saved but the jobs kept running on the old one. If the jobs cannot be updated, the mode is still saved and the dashboard shows the error, with a count of the jobs that were updated before it. The mode field has a hint that saving a mode turns paused jobs back on, and it resets to "(unchanged)" after a save so a later edit does not re-apply the mode.
 - Dashboard: "Resume all" re-enables only the jobs the saved monitoring mode includes. It used to re-enable every installed job, including ones the mode keeps paused.

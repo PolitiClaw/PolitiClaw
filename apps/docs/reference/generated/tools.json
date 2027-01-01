@@ -568,7 +568,7 @@
         "name": "congress",
         "required": false,
         "type": "integer",
-        "description": "Congress number. Defaults to the 119th (2025-2027)."
+        "description": "Congress number. Defaults to the Congress in session today; a new one begins January 3 of each odd year."
       },
       {
         "name": "billType",
@@ -612,7 +612,7 @@
       "properties": {
         "congress": {
           "minimum": 1,
-          "description": "Congress number. Defaults to the 119th (2025-2027).",
+          "description": "Congress number. Defaults to the Congress in session today; a new one begins January 3 of each odd year.",
           "type": "integer"
         },
         "billType": {
@@ -931,7 +931,7 @@
         "name": "congress",
         "required": false,
         "type": "integer",
-        "description": "Congress number. Defaults to the 119th (2025-2027)."
+        "description": "Congress number. Defaults to the Congress in session today; a new one begins January 3 of each odd year."
       },
       {
         "name": "session",
@@ -980,7 +980,7 @@
         },
         "congress": {
           "minimum": 1,
-          "description": "Congress number. Defaults to the 119th (2025-2027).",
+          "description": "Congress number. Defaults to the Congress in session today; a new one begins January 3 of each odd year.",
           "type": "integer"
         },
         "session": {
@@ -1068,7 +1068,7 @@
         "name": "congress",
         "required": false,
         "type": "integer",
-        "description": "Congress number. Defaults to the 119th (2025-2027)."
+        "description": "Congress number. Defaults to the Congress in session today; a new one begins January 3 of each odd year."
       },
       {
         "name": "billType",
@@ -1112,7 +1112,7 @@
       "properties": {
         "congress": {
           "minimum": 1,
-          "description": "Congress number. Defaults to the 119th (2025-2027).",
+          "description": "Congress number. Defaults to the Congress in session today; a new one begins January 3 of each odd year.",
           "type": "integer"
         },
         "billType": {

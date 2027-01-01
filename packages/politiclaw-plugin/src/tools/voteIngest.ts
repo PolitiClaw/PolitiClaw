@@ -6,12 +6,12 @@ import {
   type IngestedVote,
   type IngestVotesResult,
 } from "../domain/votes/ingest.js";
+import { currentCongress } from "../sources/common/congress.js";
 import { createVotesResolver } from "../sources/votes/index.js";
 import type { VoteChamber } from "../sources/votes/types.js";
 import { getPluginConfig, getStorage } from "../storage/context.js";
 import { safeParse } from "../validation/typebox.js";
 
-const DEFAULT_CONGRESS = 119;
 const DEFAULT_LIMIT = 20;
 const DEFAULT_CHAMBER: ChamberArg = "Both";
 
@@ -34,7 +34,8 @@ const IngestVotesParams = Type.Object({
   congress: Type.Optional(
     Type.Integer({
       minimum: 1,
-      description: "Congress number. Defaults to the 119th (2025-2027).",
+      description:
+        "Congress number. Defaults to the Congress in session today; a new one begins January 3 of each odd year.",
     }),
   ),
   session: Type.Optional(
@@ -167,7 +168,7 @@ export const ingestVotesTool: AnyAgentTool = {
     for (const chamber of chambers) {
       const result = await ingestVotes(db, resolver, {
         filters: {
-          congress: input.congress ?? DEFAULT_CONGRESS,
+          congress: input.congress ?? currentCongress(),
           chamber,
           session: input.session,
           limit: input.limit ?? DEFAULT_LIMIT,

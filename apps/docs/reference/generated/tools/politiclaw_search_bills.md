@@ -12,7 +12,7 @@ List recent federal bills from api.congress.gov (tier 1). Filter by congress, bi
 
 | Name | Required | Type | Description |
 | --- | --- | --- | --- |
-| `congress` | no | `integer` | Congress number. Defaults to the 119th (2025-2027). |
+| `congress` | no | `integer` | Congress number. Defaults to the Congress in session today; a new one begins January 3 of each odd year. |
 | `billType` | no | `string` | Bill type (HR, S, HJRES, SJRES, HCONRES, SCONRES, HRES, SRES). |
 | `titleContains` | no | `string` | Case-insensitive substring match on bill title. |
 | `fromDateTime` | no | `string` | ISO-8601 lower bound on bill updateDate. Example: 2026-01-01T00:00:00Z. |
@@ -28,7 +28,7 @@ List recent federal bills from api.congress.gov (tier 1). Filter by congress, bi
   "properties": {
     "congress": {
       "minimum": 1,
-      "description": "Congress number. Defaults to the 119th (2025-2027).",
+      "description": "Congress number. Defaults to the Congress in session today; a new one begins January 3 of each odd year.",
       "type": "integer"
     },
     "billType": {

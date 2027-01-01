@@ -12,7 +12,7 @@ Surface federal bills and committee events that touch the user's declared stance
 
 | Name | Required | Type | Description |
 | --- | --- | --- | --- |
-| `congress` | no | `integer` | Congress number. Defaults to the 119th (2025-2027). |
+| `congress` | no | `integer` | Congress number. Defaults to the Congress in session today; a new one begins January 3 of each odd year. |
 | `billType` | no | `string` | Restrict bill check to HR, S, HJRES, etc. |
 | `fromDateTime` | no | `string` | ISO-8601 lower bound passed to both bills (updateDate) and events (startDateTime). |
 | `toDateTime` | no | `string` | ISO-8601 upper bound. |
@@ -28,7 +28,7 @@ Surface federal bills and committee events that touch the user's declared stance
   "properties": {
     "congress": {
       "minimum": 1,
-      "description": "Congress number. Defaults to the 119th (2025-2027).",
+      "description": "Congress number. Defaults to the Congress in session today; a new one begins January 3 of each odd year.",
       "type": "integer"
     },
     "billType": {
